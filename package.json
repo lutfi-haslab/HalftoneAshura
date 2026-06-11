@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit",
     "format": "prettier --write .",
     "check": "prettier --check .",
-    "deploy": "bun run build && wrangler pages deploy dist"
+    "deploy": "bun run build && wrangler pages deploy dist --branch production"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.44.0",
