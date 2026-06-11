@@ -1,8 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import React, { useState } from 'react';
 import {
   HalftoneParams,
@@ -10,6 +5,7 @@ import {
   UIMode,
   PRESETS_DATA,
   mapConfigPresetToParams,
+  BatchImage,
 } from '../../types';
 import { CanvasAdjustments } from '../Controls/CanvasAdjustments';
 import { GridSettings } from '../Controls/GridSettings';
@@ -37,12 +33,21 @@ interface ControlSidebarProps {
   gifParams: GifEngineParams;
   onGifParamsChange: (updated: Partial<GifEngineParams>) => void;
   onCompileGif: () => void;
+  onCompileBatchGif?: () => void;
   isCompiling: boolean;
   compileProgress: number;
   compileStatusMessage: string;
   presets: Record<string, any>;
   onSavePreset: (name: string, presetParams: any) => void;
   onDeletePreset?: (name: string) => void;
+  batchImages: BatchImage[];
+  gifPreviewUrl: string | null;
+  onDownloadGifPreview: () => void;
+  onClearGifPreview: () => void;
+  isPreviewPlaying: boolean;
+  onPlayPreview: () => void;
+  onPausePreview: () => void;
+  onStopPreview: () => void;
 }
 
 export const ControlSidebar: React.FC<ControlSidebarProps> = ({
@@ -52,12 +57,21 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   gifParams,
   onGifParamsChange,
   onCompileGif,
+  onCompileBatchGif,
   isCompiling,
   compileProgress,
   compileStatusMessage,
   presets,
   onSavePreset,
   onDeletePreset,
+  batchImages = [],
+  gifPreviewUrl,
+  onDownloadGifPreview,
+  onClearGifPreview,
+  isPreviewPlaying,
+  onPlayPreview,
+  onPausePreview,
+  onStopPreview,
 }) => {
   const [newPresetName, setNewPresetName] = useState('');
 
@@ -67,7 +81,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
       setNewPresetName('');
     }
   };
-  // Accordion states
+
   const [activeSections, setActiveSections] = useState<Record<string, boolean>>(
     {
       canvas: true,
@@ -76,7 +90,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
       stippling: false,
       geometry: false,
       colors: false,
-      gif: true,
     },
   );
 
@@ -87,14 +100,12 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
     }));
   };
 
-  const isAdvanced = params.uiMode === 'advanced';
-
   return (
     <aside
-      className="w-80 border-l border-slate-800 bg-[#0F1219] h-full flex flex-col overflow-y-auto select-none custom-scrollbar"
+      className="w-80 border-l border-slate-800 bg-[#0F1219] h-full flex flex-col overflow-hidden select-none"
       id="control-sidebar-section"
     >
-      {/* UI Mode Selector (Styled custom select picker) */}
+      {/* UI Mode Selector */}
       <div
         className="p-4 border-b border-slate-800 bg-slate-950/20"
         id="ui-mode-container"
@@ -115,18 +126,16 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             <option value="simple">Simple</option>
             <option value="advanced">Advanced (All Settings)</option>
           </select>
-          {/* star icon on left */}
           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none text-[11px]">
             ★
           </span>
-          {/* chevron on right */}
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none text-[8px]">
             ▼
           </span>
         </div>
       </div>
 
-      {/* PRESETS DROPDOWN SELECT PICKER */}
+      {/* PRESETS */}
       <div
         className="p-4 border-b border-slate-800 bg-slate-950/20 space-y-3"
         id="presets-panel-container"
@@ -169,13 +178,11 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               </option>
             ))}
           </select>
-          {/* chevron on right */}
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none text-[8px]">
             ▼
           </span>
         </div>
 
-        {/* Save/Manage Custom Presets Form */}
         <div className="pt-2 border-t border-slate-800/40 space-y-2">
           <div className="flex items-center gap-1.5">
             <input
@@ -217,13 +224,13 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
         </div>
       </div>
 
-      {/* Accordions */}
+      {/* Scrollable Accordions */}
       <div
-        className="flex-1 divide-y divide-slate-800"
+        className="flex-1 divide-y divide-slate-800 overflow-y-auto custom-scrollbar"
         id="accordion-container"
       >
-        {/* SECTION A: Canvas Adjustments */}
-        <div className="flex flex-col" id="accordion-section-canvas">
+        {/* Canvas */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('canvas')}
@@ -239,7 +246,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.canvas && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <CanvasAdjustments
@@ -251,8 +257,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           )}
         </div>
 
-        {/* SECTION B: Grid Settings */}
-        <div className="flex flex-col" id="accordion-section-grid">
+        {/* Grid */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('grid')}
@@ -268,7 +274,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.grid && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <GridSettings
@@ -280,8 +285,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           )}
         </div>
 
-        {/* SECTION C: Sampling Settings */}
-        <div className="flex flex-col" id="accordion-section-sampling">
+        {/* Sampling */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('sampling')}
@@ -297,7 +302,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.sampling && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <SamplingSettings
@@ -309,8 +313,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           )}
         </div>
 
-        {/* SECTION D: Stippling Settings */}
-        <div className="flex flex-col" id="accordion-section-stippling">
+        {/* Stippling */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('stippling')}
@@ -326,7 +330,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.stippling && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <StipplingSettings
@@ -338,8 +341,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           )}
         </div>
 
-        {/* SECTION E: Dot/Line Geometry */}
-        <div className="flex flex-col" id="accordion-section-geometry">
+        {/* Geometry */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('geometry')}
@@ -355,7 +358,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.geometry && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <DotLineGeometry
@@ -367,8 +369,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
           )}
         </div>
 
-        {/* SECTION F: Colors Palette */}
-        <div className="flex flex-col" id="accordion-section-colors">
+        {/* Colors */}
+        <div className="flex flex-col">
           <button
             type="button"
             onClick={() => toggleSection('colors')}
@@ -384,7 +386,6 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               <IconChevronDown size={14} className="text-slate-500" />
             )}
           </button>
-
           {activeSections.colors && (
             <div className="px-4 pb-4.5 pt-1 border-t border-slate-800/40 bg-[#0F1219]">
               <ColorPalette
@@ -395,45 +396,47 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             </div>
           )}
         </div>
+      </div>
 
-        {/* SECTION G: specialized "GIF Batch Animator Engine" */}
-        <div
-          className="flex flex-col border-b border-slate-800"
-          id="accordion-section-gif"
-        >
-          <button
-            type="button"
-            onClick={() => toggleSection('gif')}
-            className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-orange-950/30 transition text-left cursor-pointer bg-orange-950/10 border-t border-orange-950/40"
-          >
-            <span className="flex items-center gap-2 text-xs font-extrabold text-orange-400">
-              <IconMovie size={15} className="text-orange-400" />
-              <span>Ashura GIF Batch Engine</span>
-            </span>
-            {activeSections.gif ? (
-              <IconChevronUp size={14} className="text-orange-400/60" />
-            ) : (
-              <IconChevronDown size={14} className="text-orange-400/60" />
+      {/* Fixed Bottom: Ashura GIF Batch Engine */}
+      <div
+        className="border-t border-orange-950/40 bg-orange-950/10"
+        id="fixed-gif-engine-section"
+      >
+        <div className="px-4 py-3.5 bg-orange-950/30">
+          <span className="flex items-center gap-2 text-xs font-extrabold text-orange-400">
+            <IconMovie size={15} className="text-orange-400" />
+            <span>Ashura GIF Batch Engine</span>
+            {batchImages.length > 0 && (
+              <span className="text-[8px] bg-orange-800/40 text-orange-300 px-1.5 py-0.5 rounded ml-auto font-mono">
+                {batchImages.length} imgs
+              </span>
             )}
-          </button>
-
-          {activeSections.gif && (
-            <div className="px-4 pb-4.5 pt-1.5 border-t border-orange-950/20 bg-[#0F1219]">
-              <GifEngine
-                gifParams={gifParams}
-                onGifParamsChange={onGifParamsChange}
-                onCompileTrigger={onCompileGif}
-                isCompiling={isCompiling}
-                compileProgress={compileProgress}
-                compileStatusMessage={compileStatusMessage}
-              />
-            </div>
-          )}
+          </span>
+        </div>
+        <div className="px-4 pb-4 pt-2 max-h-[40vh] overflow-y-auto custom-scrollbar">
+          <GifEngine
+            gifParams={gifParams}
+            onGifParamsChange={onGifParamsChange}
+            onCompileTrigger={onCompileGif}
+            onCompileBatchGif={onCompileBatchGif}
+            isCompiling={isCompiling}
+            compileProgress={compileProgress}
+            compileStatusMessage={compileStatusMessage}
+            batchImages={batchImages}
+            gifPreviewUrl={gifPreviewUrl}
+            onDownloadGifPreview={onDownloadGifPreview}
+            onClearGifPreview={onClearGifPreview}
+            isPreviewPlaying={isPreviewPlaying}
+            onPlayPreview={onPlayPreview}
+            onPausePreview={onPausePreview}
+            onStopPreview={onStopPreview}
+          />
         </div>
       </div>
 
       {/* Sidebar Footer */}
-      <div className="p-4 border-t border-slate-800 bg-slate-950/40">
+      <div className="p-3 border-t border-slate-800 bg-slate-950/40 shrink-0">
         <div className="flex items-center justify-between">
           <span className="text-[10px] text-slate-500 font-mono font-medium">
             HA-V1.4.2-ASHURA

@@ -20,6 +20,7 @@ import {
   IconDownload,
   IconChevronDown,
   IconChevronUp,
+  IconFolder,
 } from '@tabler/icons-react';
 
 interface TopNavbarProps {
@@ -38,26 +39,33 @@ interface TopNavbarProps {
   canUndo: boolean;
   canRedo: boolean;
   loadedImageName: string;
+  batchImageCount: number;
+  onOpenImageStrip: () => void;
+  onLoadFolder: (files: FileList) => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
   params,
   onChange,
   onFileSelect,
-  onAssetSelect, // unused in navbar but kept for prop compatibility
-  onApplyBackgroundRemover, // unused in navbar but kept for prop compatibility
+  onAssetSelect,
+  onApplyBackgroundRemover,
   onCropApply,
   onDownloadPNG,
   onDownloadSVG,
-  onDownloadGIF, // unused in navbar but kept for prop compatibility
+  onDownloadGIF,
   undo,
   redo,
   reset,
   canUndo,
   canRedo,
   loadedImageName,
+  batchImageCount,
+  onOpenImageStrip,
+  onLoadFolder,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
 
   // Modals / Dropdowns UI state
   const [cropOpen, setCropOpen] = useState(false);
@@ -122,6 +130,48 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             accept="image/*"
             className="hidden"
           />
+
+          {/* Load Folder for Batch GIF */}
+          <button
+            type="button"
+            onClick={() => folderInputRef.current?.click()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition cursor-pointer text-xs font-semibold"
+            id="load-folder-navbar-button"
+            title="Load Folder of Images for Batch GIF"
+          >
+            <IconFolder size={15} />
+            <span>Load Folder</span>
+            {batchImageCount > 0 && (
+              <span className="bg-orange-600 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full ml-1">
+                {batchImageCount}
+              </span>
+            )}
+          </button>
+          <input
+            type="file"
+            ref={folderInputRef}
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                onLoadFolder(e.target.files);
+              }
+            }}
+            accept="image/*"
+            multiple
+            {...({ webkitdirectory: 'true', directory: 'true' } as any)}
+            className="hidden"
+          />
+
+          {/* Show Image Strip */}
+          {batchImageCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenImageStrip}
+              className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-orange-400 hover:text-orange-300 hover:bg-orange-950/30 transition cursor-pointer text-xs font-semibold border border-orange-900/40"
+              title="Show batch images panel"
+            >
+              <span>{batchImageCount} images</span>
+            </button>
+          )}
 
           {/* Crop */}
           <div className="relative">

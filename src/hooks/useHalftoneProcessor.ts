@@ -620,6 +620,33 @@ export function useHalftoneProcessor() {
         ctx.strokeStyle = fillStyle;
         ctx.globalAlpha = params.alpha ?? 1;
 
+        if (params.shade > 0) {
+          const darkFactor = 1 - params.shade;
+          const parsed = fillStyle.match(/(\d+)/g);
+          if (parsed && parsed.length >= 3) {
+            const sr = Math.round(parseInt(parsed[0]) * darkFactor);
+            const sg = Math.round(parseInt(parsed[1]) * darkFactor);
+            const sb = Math.round(parseInt(parsed[2]) * darkFactor);
+            const shadedColor = `rgb(${sr},${sg},${sb})`;
+            ctx.fillStyle = shadedColor;
+            ctx.strokeStyle = shadedColor;
+          } else if (fillStyle.startsWith('#') && fillStyle.length >= 7) {
+            const hex = fillStyle.substring(1);
+            const hr = Math.round(
+              parseInt(hex.substring(0, 2), 16) * darkFactor,
+            );
+            const hg = Math.round(
+              parseInt(hex.substring(2, 4), 16) * darkFactor,
+            );
+            const hb = Math.round(
+              parseInt(hex.substring(4, 6), 16) * darkFactor,
+            );
+            const shadedColor = `rgb(${hr},${hg},${hb})`;
+            ctx.fillStyle = shadedColor;
+            ctx.strokeStyle = shadedColor;
+          }
+        }
+
         // Render shape definitions
         ctx.beginPath();
         ctx.lineWidth = params.shapeLineWidth || 0.75;

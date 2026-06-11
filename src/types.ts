@@ -71,6 +71,7 @@ export interface HalftoneParams {
   shapeOutline: boolean;
   shapeLineWidth: number;
   alpha: number;
+  shade: number;
   original: boolean;
   transparent: boolean;
   decompose: boolean;
@@ -842,6 +843,7 @@ export function mapConfigPresetToParams(
     shapeOutline: preset.shapeOutline ?? false,
     shapeLineWidth: preset.shapeLineWidth ?? 0.75,
     alpha: preset.alpha ?? 1,
+    shade: preset.shade ?? 0,
     original: preset.original ?? false,
     transparent: preset.transparent ?? false,
     decompose: preset.decompose ?? false,
@@ -1005,6 +1007,12 @@ export function mapPresetToParams(
     blendMode: preset.colors.blendMode,
     selectedPresetId: preset.id,
   };
+}
+
+export interface BatchImage {
+  name: string;
+  src: string;
+  img: HTMLImageElement;
 }
 
 export type AnimatableParam =

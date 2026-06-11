@@ -268,7 +268,22 @@ export const ColorPalette: React.FC<ColorPaletteProps> = ({
         />
       </div>
 
-      {/* Multi-channel Color Decomposition section */}
+      {/* Shade Slider */}
+      <div className="pt-2 border-t border-slate-800/40">
+        <SliderInput
+          id="shade-val"
+          label="Shade (Darken)"
+          value={params.shade ?? 0}
+          min={0.0}
+          max={1.0}
+          step={0.05}
+          unit=""
+          onChange={(val) => onChange({ shade: val })}
+          onCommit={(val) => onCommit?.({ shade: val })}
+        />
+      </div>
+
+      {/* Quick RGB Decompose */}
       <div className="pt-2.5 border-t border-slate-800/40 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
@@ -300,6 +315,38 @@ export const ColorPalette: React.FC<ColorPaletteProps> = ({
             />
           </button>
         </div>
+
+        {!params.decompose && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange({
+                decompose: true,
+                channel1: 'Red',
+                color1: '#ff0000',
+                channel2: 'Green',
+                color2: '#00ff00',
+                channel3: 'Blue',
+                color3: '#0000ff',
+              });
+              onCommit?.({
+                decompose: true,
+                channel1: 'Red',
+                color1: '#ff0000',
+                channel2: 'Green',
+                color2: '#00ff00',
+                channel3: 'Blue',
+                color3: '#0000ff',
+              });
+            }}
+            className="w-full py-1.5 rounded-lg text-[10px] font-bold bg-red-950/30 border border-red-900/40 text-red-400 hover:bg-red-950/50 transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span className="w-2 h-2 rounded-full bg-red-500" />
+            <span className="w-2 h-2 rounded-full bg-green-500" />
+            <span className="w-2 h-2 rounded-full bg-blue-500" />
+            Quick RGB Decompose
+          </button>
+        )}
 
         {params.decompose && (
           <div
